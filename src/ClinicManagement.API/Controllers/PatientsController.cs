@@ -2,6 +2,7 @@ using ClinicManagement.Application.Common.DTOs;
 using ClinicManagement.Application.Patients.Commands.CreatePatient;
 using ClinicManagement.Application.Patients.Queries.GetPatientById;
 using ClinicManagement.Application.Patients.Queries.GetPatients;
+using ClinicManagement.Application.Patients.Queries.GetPatientsPaged;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,15 +16,18 @@ public class PatientsController : ControllerBase
     private readonly CreatePatientCommandHandler _createHandler;
     private readonly GetPatientByIdQueryHandler _getByIdHandler;
     private readonly GetPatientsQueryHandler _getPatientsHandler;
+    private readonly GetPatientsPagedQueryHandler _getPagedHandler;
 
     public PatientsController(
         CreatePatientCommandHandler createHandler,
         GetPatientByIdQueryHandler getByIdHandler,
-        GetPatientsQueryHandler getPatientsHandler)
+        GetPatientsQueryHandler getPatientsHandler,
+        GetPatientsPagedQueryHandler getPagedHandler)
     {
         _createHandler = createHandler;
         _getByIdHandler = getByIdHandler;
         _getPatientsHandler = getPatientsHandler;
+        _getPagedHandler = getPagedHandler;
     }
 
     [HttpGet]
@@ -38,6 +42,13 @@ public class PatientsController : ControllerBase
     {
         var patient = await _getByIdHandler.Handle(new GetPatientByIdQuery(id), ct);
         return Ok(new { success = true, data = patient, error = (string?)null });
+    }
+
+    [HttpGet("paged")]
+    public async Task<IActionResult> GetPaged([FromQuery] int page = 1, [FromQuery] int pageSize = 50, CancellationToken ct = default)
+    {
+        var result = await _getPagedHandler.Handle(new GetPatientsPagedQuery(page, pageSize), ct);
+        return Ok(new { success = true, data = result, error = (string?)null });
     }
 
     [HttpPost]

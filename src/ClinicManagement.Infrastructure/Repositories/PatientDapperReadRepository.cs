@@ -36,6 +36,32 @@ public class PatientDapperReadRepository : IPatientReadRepository
         return results.ToList();
     }
 
+    public async Task<(IReadOnlyList<PatientDto> Items, int TotalCount)> GetPagedByPageAsync(int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        int offset = (page - 1) * pageSize;
+
+        const string sql = """
+            SELECT Id, FirstName, LastName,
+                   FirstName + ' ' + LastName AS FullName,
+                   DateOfBirth, Email, Phone, IsActive, CreatedAt
+            FROM Patients
+            ORDER BY Id
+            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+
+            SELECT COUNT(*) FROM Patients;
+            """;
+
+        using var conn = Connection;
+        var cmd = new CommandDefinition(sql, new { Offset = offset, PageSize = pageSize },
+            cancellationToken: cancellationToken);
+
+        using var multi = await conn.QueryMultipleAsync(cmd);
+        var items = (await multi.ReadAsync<PatientDto>()).ToList();
+        var total = await multi.ReadSingleAsync<int>();
+
+        return (items, total);
+    }
+
     public async Task<PatientDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         const string sql = """

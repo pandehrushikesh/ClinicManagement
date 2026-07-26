@@ -11,6 +11,7 @@ using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Application.Patients.Commands.CreatePatient;
 using ClinicManagement.Application.Patients.Queries.GetPatientById;
 using ClinicManagement.Application.Patients.Queries.GetPatients;
+using ClinicManagement.Application.Patients.Queries.GetPatientsPaged;
 using ClinicManagement.Infrastructure.Caching;
 using ClinicManagement.Infrastructure.Messaging;
 using ClinicManagement.Infrastructure.Persistence;
@@ -91,6 +92,7 @@ builder.Services.AddScoped<IAppointmentReadRepository, AppointmentDapperReadRepo
 builder.Services.AddScoped<CreatePatientCommandHandler>();
 builder.Services.AddScoped<GetPatientByIdQueryHandler>();
 builder.Services.AddScoped<GetPatientsQueryHandler>();
+builder.Services.AddScoped<GetPatientsPagedQueryHandler>();
 
 // Appointment handlers
 builder.Services.AddScoped<ScheduleAppointmentCommandHandler>();

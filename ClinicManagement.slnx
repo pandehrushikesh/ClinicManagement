@@ -13,4 +13,7 @@
     <Project Path="tests/ClinicManagement.IntegrationTests/ClinicManagement.IntegrationTests.csproj" />
     <Project Path="tests/ClinicManagement.UnitTests/ClinicManagement.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ClinicManagement.DataSeeder/ClinicManagement.DataSeeder.csproj" />
+  </Folder>
 </Solution>
