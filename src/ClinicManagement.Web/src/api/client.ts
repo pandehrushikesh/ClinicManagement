@@ -50,6 +50,16 @@ export const api = {
 
   getUsers: () =>
     request<{ items: { id: number; email: string; role: string }[] }>('/auth/users'),
+
+  // infinite scroll — keyset pagination
+  getPatientsKeyset: (afterId: number, pageSize: number) =>
+    request<{ items: Patient[] }>(`/api/patients?afterId=${afterId}&pageSize=${pageSize}`),
+
+  // server-side pages — offset pagination
+  getPatientsPage: (page: number, pageSize: number) =>
+    request<{ items: Patient[]; totalCount: number; totalPages: number; page: number; pageSize: number }>(
+      `/api/patients/paged?page=${page}&pageSize=${pageSize}`
+    ),
 };
 
 export interface Patient {
