@@ -17,6 +17,7 @@ Each phase introduces a new architectural concern. The pain of each transition i
 | 6 | `phase-6-containerization` | Containerization — Docker Compose, full local orchestration | ✅ Complete |
 | 7 | `phase-7-react-ui` | React UI — Vite + React + TypeScript frontend via the Gateway | ✅ Complete |
 | 8 | `phase-8-cache-roles` | Cache Invalidation + Role-based UI — write-through cache invalidation, Admin-only endpoints and conditional UI | ✅ Complete |
+| 9 | `phase-9-5m-grid-demo` | 5M Record Grid Demo — SqlBulkCopy data seeder, keyset + offset APIs, AG Grid infinite scroll and server-side pagination | ✅ Complete |
 
 ---
 
@@ -974,9 +975,59 @@ Handlers updated: `CreatePatient`, `ScheduleAppointment`, `CancelAppointment`, `
 
 ---
 
+---
+
+## Phase 9 — 5M Record Grid Demo
+
+> Tag: `phase-9-5m-grid-demo`
+
+### Goal
+Demonstrate that the system handles real-world data volumes gracefully by loading 5 million patient records in a browser grid — comparing two fundamentally different pagination strategies side by side.
+
+---
+
+### What Changed
+
+**Data Generation — `tools/ClinicManagement.DataSeeder`**
+
+A standalone .NET console app using `SqlBulkCopy` + the **Bogus** library. Bypasses EF Core entirely — inserts 5M patients and 2.5M appointments in ~5 minutes by streaming data directly to SQL Server in 5,000-row batches.
+
+```
+EF Core SaveChanges (5M rows): ~hours
+SqlBulkCopy (5M rows):         ~5 minutes
+```
+
+**API — Two Pagination Variants**
+
+| Endpoint | Strategy | Use |
+|---|---|---|
+| `GET /api/patients?afterId=0&pageSize=50` | Keyset (cursor) | Infinite scroll |
+| `GET /api/patients/paged?page=1&pageSize=50` | Offset | Server-side page nav |
+
+The offset endpoint returns `{ items, totalCount, totalPages, page, pageSize }` so the grid knows the full page count upfront.
+
+**React UI — AG Grid**
+
+Two new pages under a **5M Demo** sidebar section:
+
+- **Infinite Scroll** — AG Grid Infinite Row Model. Fetches the next 50 rows as the user scrolls. No page numbers. The cursor (`afterId`) advances with each fetch. Feels seamless.
+- **Server Pages** — AG Grid with a custom pager (First / Prev / Next / Last + jump-to-page input). Shows total count and page number. Can jump directly to page 50,000.
+
+Both grids render only ~50 rows in the DOM at any time regardless of the 5M row dataset.
+
+---
+
+### The Phase 9 Lesson
+
+**Pagination strategy is a product decision, not just a technical one.** Keyset pagination is strictly faster at large offsets (`O(log n)` index seek vs. `O(n)` offset scan) and stable under concurrent inserts. But it can only go forward — you can't jump to page 50,000. Offset pagination lets you jump anywhere but degrades at deep pages and can show duplicate or skipped rows if data changes mid-navigation. Neither is universally better; the right choice depends on the UX you're building.
+
+**SqlBulkCopy is the correct tool for bulk data.** EF Core's `SaveChanges` validates, tracks, and inserts one row at a time. `SqlBulkCopy` streams a DataTable directly into the SQL Server bulk insert path — it's orders of magnitude faster for seeding or ETL scenarios.
+
+---
+
 ## The Journey — From Monolith to Microservices
 
-You've built a system that evolved through eight architectural phases:
+You've built a system that evolved through nine phases:
 
 ```
 Phase 1: One process, one DB, clean internal structure
@@ -987,8 +1038,9 @@ Phase 5: Performance layer → Redis + Dapper, reads separated from writes
 Phase 6: Containerization → docker-compose up starts everything
 Phase 7: React UI → browser frontend talks only to the Gateway
 Phase 8: Cache invalidation + role-based access control end-to-end
+Phase 9: 5M record demo → bulk seeding, dual pagination, AG Grid
 ```
 
 Each phase added one architectural idea. Each transition exposed real pain — the erlang cookie fight, the ControllerBase naming conflict, the design-time EF migration failure, the Dapper DateOnly mismatch, the MassTransit license wall. That pain *is* the lesson. Production systems carry all of it at once.
 
-The codebase on `master` is a working microservice system with clean architecture, JWT authentication, async messaging, an API gateway, a read/write cache, role-based authorization, and full container orchestration — built incrementally, one concept at a time.
+The codebase on `master` is a working microservice system with clean architecture, JWT authentication, async messaging, an API gateway, a read/write cache, role-based authorization, full container orchestration, and a browser grid that handles 5 million rows — built incrementally, one concept at a time.
